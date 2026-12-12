@@ -60,6 +60,53 @@ st.markdown(
         color: #34D399 !important;
         font-weight: 800 !important;
     }
+    /* Fix Metric Delta Pills */
+    [data-testid="stMetricDelta"], [data-testid="stMetricDelta"] > div {
+        background-color: rgba(15, 23, 42, 0.92) !important;
+        color: #34D399 !important;
+        border: 1px solid rgba(52, 211, 153, 0.35) !important;
+        border-radius: 999px !important;
+        padding: 2px 10px !important;
+    }
+    [data-testid="stMetricDelta"] svg {
+        fill: #34D399 !important;
+    }
+    /* Fix Buttons (Pulse, Reset, Welcome Portal) */
+    .stButton > button, button[kind="secondary"], button[kind="primary"] {
+        background-color: #0F172A !important;
+        color: #FACC15 !important;
+        border: 1.5px solid rgba(52, 211, 153, 0.55) !important;
+        border-radius: 10px !important;
+        font-weight: 700 !important;
+    }
+    .stButton > button:hover {
+        background-color: #064E3B !important;
+        border-color: #FACC15 !important;
+        color: #FFFFFF !important;
+    }
+    /* Fix Selectbox, Dropdown Popover Menu & Time/Text Inputs */
+    [data-baseweb="select"] > div,
+    [data-baseweb="input"] > div,
+    input {
+        background-color: #0F172A !important;
+        color: #F8FAFC !important;
+        border-color: rgba(52, 211, 153, 0.45) !important;
+    }
+    [data-baseweb="select"] svg {
+        fill: #FACC15 !important;
+    }
+    [data-baseweb="popover"],
+    [data-baseweb="popover"] > div,
+    ul[role="listbox"],
+    ul[role="listbox"] li {
+        background-color: #0F172A !important;
+        color: #F8FAFC !important;
+    }
+    ul[role="listbox"] li:hover,
+    ul[role="listbox"] li[aria-selected="true"] {
+        background-color: #064E3B !important;
+        color: #FACC15 !important;
+    }
     button[data-baseweb="tab"] p {
         color: #E2E8F0 !important;
         font-weight: 600 !important;
@@ -72,7 +119,7 @@ st.markdown(
         color: #CBD5E1 !important;
     }
     section[data-testid="stSidebar"] {
-        background-color: #0A1524;
+        background-color: #0A1524 !important;
         border-right: 1px solid rgba(16, 185, 129, 0.35);
     }
 
@@ -405,8 +452,6 @@ def explain_bin_xai(pipe: Pipeline, row_df: pd.DataFrame):
 # ==============================================================================
 # 2. MEDCHAL–MALKAJGIRI DISTRICT SPATIAL GRAPH (36 KM x 28 KM = 1,008 SQ KM)
 # ==============================================================================
-# Coordinates (x in [0, 36] km, y in [0, 28] km) aligned directly to the uploaded
-# Medchal-Malkajgiri district mandal & highway map!
 MALKAJGIRI_NODES = {
     # 1. MARKET ZONE (Malkajgiri Revenue Division HQ & Alwal)
     "MKG": {
@@ -613,8 +658,6 @@ ZONE_COLORS = {
     "Recovery Hub (E-Waste & HazMat)": "#14B8A6",
 }
 
-# Real highway & inter-mandal road corridors traced from the Medchal-Malkajgiri map
-# (u, v, corridor_name, road_class, width_m, speed_lim, cap_vph, base_traffic)
 MALKAJGIRI_EDGES = [
     # NH-44 (NH-7) North-South Spine
     ("MED", "DND", "NH-44 North Medchal–Dundigal Expressway", "National Highway", 12.0, 70, 2400, 0.26),
