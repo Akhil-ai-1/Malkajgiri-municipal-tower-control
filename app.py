@@ -748,16 +748,19 @@ FLEET_PROFILES = {
 @st.cache_data(show_spinner=False)
 def load_district_map_base64(path: str = "input_file_4.png"):
     """Loads the Medchal-Malkajgiri map PNG and encodes it for Plotly background overlay."""
-    try:
-        img = Image.open(path).convert("RGBA")
-        w, h = img.size
-        cropped = img.crop((int(w * 0.04), int(h * 0.02), int(w * 0.96), int(h * 0.96)))
-        buf = io.BytesIO()
-        cropped.save(buf, format="PNG")
-        b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
-        return f"data:image/png;base64,{b64}"
-    except Exception:
-        return None
+    candidates = [path, "Screenshot 2026-12-12 105513.png", "input_file_3.png"]
+    for p in candidates:
+        try:
+            img = Image.open(p).convert("RGBA")
+            w, h = img.size
+            cropped = img.crop((int(w * 0.04), int(h * 0.02), int(w * 0.96), int(h * 0.96)))
+            buf = io.BytesIO()
+            cropped.save(buf, format="PNG")
+            b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+            return f"data:image/png;base64,{b64}"
+        except Exception:
+            continue
+    return None
 
 
 def compute_node_predictions(
@@ -1107,7 +1110,8 @@ def render_malkajgiri_district_map(
     fig = go.Figure()
 
     map_uri = load_district_map_base64() if show_base_map else None
-    if map_uri:
+    has_map = bool(map_uri)
+    if has_map:
         fig.add_layout_image(
             dict(
                 source=map_uri,
@@ -1118,15 +1122,16 @@ def render_malkajgiri_district_map(
                 sizex=36.0,
                 sizey=28.0,
                 sizing="stretch",
-                opacity=0.26,
+                opacity=0.88,
                 layer="below",
             )
         )
 
     fig.add_shape(
         type="rect", x0=0, y0=0, x1=36.0, y1=28.0,
-        line=dict(color="rgba(52, 211, 153, 0.45)", width=1.6, dash="dot"),
-        fillcolor="rgba(6, 14, 23, 0.20)" if map_uri else "rgba(10, 21, 36, 0.72)",
+        line=dict(color="#0F172A" if has_map else "rgba(52, 211, 153, 0.45)", width=1.8, dash="solid" if has_map else "dot"),
+        fillcolor="rgba(255, 255, 255, 0.0)" if has_map else "rgba(10, 21, 36, 0.72)",
+        layer="below",
     )
 
     if emergency_active and leak_origin_id in enriched_nodes:
@@ -1135,33 +1140,36 @@ def render_malkajgiri_district_map(
             type="circle",
             x0=ln["x"] - 8.5, y0=ln["y"] - 8.5,
             x1=ln["x"] + 8.5, y1=ln["y"] + 8.5,
-            line=dict(color="#EF4444", width=2.2, dash="dash"),
-            fillcolor="rgba(239, 68, 68, 0.16)",
+            line=dict(color="#DC2626", width=2.5, dash="dash"),
+            fillcolor="rgba(239, 68, 68, 0.22)",
         )
         fig.add_annotation(
             x=ln["x"], y=ln["y"] + 9.1,
             text=f"☣️ TOXIC PLUME EXCLUSION ({ln['mandal'].upper()})",
             showarrow=False,
-            font=dict(size=10, color="#FCA5A5"),
+            bgcolor="rgba(127, 29, 29, 0.92)",
+            bordercolor="#FACC15",
+            borderwidth=1,
+            font=dict(size=10, color="#FEF08A"),
         )
 
     for e in edge_records:
         n1, n2 = enriched_nodes[e["u"]], enriched_nodes[e["v"]]
         if e["plume_lockdown"]:
-            col = "#EF4444"
-            w = 4.2
+            col = "#DC2626"
+            w = 4.5
             dash_style = "dot"
         elif e["flooded"]:
-            col = "#3B82F6"
-            w = 3.8
+            col = "#1D4ED8"
+            w = 4.2
             dash_style = "dash"
         elif e["edge_risk"] >= 0.65:
-            col = "rgba(245, 158, 11, 0.65)"
-            w = 2.8
+            col = "rgba(217, 119, 6, 0.90)" if has_map else "rgba(245, 158, 11, 0.72)"
+            w = 3.2
             dash_style = "solid"
         else:
-            col = "rgba(148, 163, 184, 0.45)"
-            w = 2.4
+            col = "rgba(15, 23, 42, 0.65)" if has_map else "rgba(148, 163, 184, 0.50)"
+            w = 2.6
             dash_style = "solid"
 
         fig.add_trace(go.Scatter(
@@ -1186,7 +1194,7 @@ def render_malkajgiri_district_map(
             y=[enriched_nodes[n]["y"] for n in ap],
             mode="lines",
             name="Alt Bypass #2",
-            line=dict(color="rgba(56, 189, 248, 0.65)", width=3.5, dash="dot"),
+            line=dict(color="#0284C7" if has_map else "rgba(56, 189, 248, 0.75)", width=3.8, dash="dot"),
         ))
 
     if len(naive_path) >= 2:
@@ -1195,7 +1203,7 @@ def render_malkajgiri_district_map(
             y=[enriched_nodes[n]["y"] for n in naive_path],
             mode="lines",
             name="Unprotected Shortest Path",
-            line=dict(color="#94A3B8", width=2.6, dash="dash"),
+            line=dict(color="#334155" if has_map else "#94A3B8", width=3.0, dash="dash"),
         ))
 
     if len(opt_path) >= 2:
@@ -1204,8 +1212,8 @@ def render_malkajgiri_district_map(
             y=[enriched_nodes[n]["y"] for n in opt_path],
             mode="lines+markers",
             name=f"Active Dispatch ({profile['icon']})",
-            line=dict(color=profile["color"], width=6),
-            marker=dict(size=8, color=profile["color"]),
+            line=dict(color=profile["color"], width=6.5),
+            marker=dict(size=9, color=profile["color"], line=dict(color="#0F172A", width=1.5)),
         ))
 
     for zname, zcol in ZONE_COLORS.items():
@@ -1218,12 +1226,12 @@ def render_malkajgiri_district_map(
             mode="markers+text",
             text=[f"{nd['id']} ({nd['mandal']})" for nd in z_nodes],
             textposition="top center",
-            textfont=dict(color="#F8FAFC", size=9.5),
+            textfont=dict(color="#0F172A" if has_map else "#F8FAFC", size=9.8),
             marker=dict(
-                size=[16 if nd["zone"].startswith("Recovery Hub") else 12 for nd in z_nodes],
+                size=[16 if nd["zone"].startswith("Recovery Hub") else 12.5 for nd in z_nodes],
                 color=zcol,
                 symbol=["diamond" if nd["zone"].startswith("Recovery Hub") else "circle" for nd in z_nodes],
-                line=dict(color="#060E17", width=1.6),
+                line=dict(color="#0F172A" if has_map else "#060E17", width=1.8),
             ),
             hoverinfo="text",
             hovertext=[
@@ -1245,7 +1253,7 @@ def render_malkajgiri_district_map(
             mode="markers+text",
             text=[profile["icon"]],
             textfont=dict(size=22),
-            marker=dict(size=26, color="rgba(250, 204, 21, 0.25)", line=dict(color="#FACC15", width=2)),
+            marker=dict(size=28, color="rgba(250, 204, 21, 0.35)", line=dict(color="#0F172A", width=2)),
             name="Active Fleet Unit",
         ))
 
@@ -1257,19 +1265,33 @@ def render_malkajgiri_district_map(
             y=0.98,
         ),
         paper_bgcolor="#0A1524",
-        plot_bgcolor="#060E17",
+        plot_bgcolor="#F8FAFC" if has_map else "#060E17",
         height=560,
         margin=dict(l=42, r=18, t=88, b=38),
-        xaxis=dict(range=[0, 36], title="West–East District Span (km)", gridcolor="rgba(148,163,184,0.14)", zeroline=False, color="#E2E8F0"),
-        yaxis=dict(range=[0, 28], title="South–North District Span (km)", gridcolor="rgba(148,163,184,0.14)", zeroline=False, color="#E2E8F0", scaleanchor="x", scaleratio=1),
+        xaxis=dict(
+            range=[0, 36],
+            title="West–East District Span (km)",
+            gridcolor="rgba(15, 23, 42, 0.14)" if has_map else "rgba(148,163,184,0.14)",
+            zeroline=False,
+            color="#E2E8F0",
+        ),
+        yaxis=dict(
+            range=[0, 28],
+            title="South–North District Span (km)",
+            gridcolor="rgba(15, 23, 42, 0.14)" if has_map else "rgba(148,163,184,0.14)",
+            zeroline=False,
+            color="#E2E8F0",
+            scaleanchor="x",
+            scaleratio=1,
+        ),
         legend=dict(
             orientation="h",
             yanchor="bottom",
             y=1.01,
             xanchor="left",
             x=0.0,
-            bgcolor="rgba(10, 21, 36, 0.88)",
-            bordercolor="rgba(52, 211, 153, 0.30)",
+            bgcolor="rgba(10, 21, 36, 0.92)",
+            bordercolor="rgba(52, 211, 153, 0.35)",
             borderwidth=1,
             font=dict(color="#F8FAFC", size=9.8),
         ),
